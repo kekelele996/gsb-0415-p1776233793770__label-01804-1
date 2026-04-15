@@ -907,6 +907,16 @@
             enabled = availableActions.hu;
             break;
           }
+        } else if (gameState === GAME_STATE.PLAYER_TURN) {
+          // 玩家自己摸牌后，只启用暗杠和自摸操作
+          switch (btn.id) {
+          case ACTION_TYPE.GANG:
+            enabled = availableActions.anGang && availableActions.anGang.length > 0;
+            break;
+          case ACTION_TYPE.HU:
+            enabled = availableActions.hu;
+            break;
+          }
         }
 
         // 保存按钮状态

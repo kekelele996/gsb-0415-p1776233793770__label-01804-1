@@ -319,6 +319,61 @@
 
       const state = this.gameEngine.getGameState();
 
+      // 处理玩家回合的暗杠和自摸操作
+      if (state.gameState === GAME_STATE.PLAYER_TURN) {
+        // 设置处理中标志
+        this.isProcessingAction = true;
+
+        try {
+          switch (buttonId) {
+          case ACTION_TYPE.GANG:
+            // 暗杠操作
+            const anGangOptions = this.availableActions.anGang || [];
+            if (anGangOptions.length === 0) {
+              this.uiManager.showToast('当前无法暗杠');
+              break;
+            }
+            
+            if (anGangOptions.length === 1) {
+              // 只有一种暗杠组合，直接执行
+              const gangResult = this.gameEngine.handlePlayerAnGang(anGangOptions[0]);
+              if (!gangResult.success) {
+                this.uiManager.showToast(gangResult.error || '暗杠失败');
+              }
+            } else {
+              // 多种暗杠组合，弹出选择框让用户选择
+              const buttons = anGangOptions.map((option, index) => ({
+                label: `杠${option.tiles[0].getDisplayName()}`,
+                action: `gang_${index}`,
+                primary: index === 0
+              }));
+              
+              this.uiManager.showModal({
+                title: '请选择要暗杠的牌',
+                message: `你有${anGangOptions.length}组牌可以暗杠`,
+                buttons: buttons
+              });
+              
+              // 保存当前暗杠选项，供模态框回调处理
+              this._pendingAnGangOptions = anGangOptions;
+            }
+            break;
+
+          case ACTION_TYPE.HU:
+            // 自摸胡牌操作
+            const huResult = this.gameEngine.handlePlayerSelfHu();
+            if (!huResult.success) {
+              this.uiManager.showToast(huResult.error || '不满足胡牌条件');
+            }
+            break;
+          }
+        } finally {
+          this.isProcessingAction = false;
+          this.render();
+        }
+        return;
+      }
+
       if (state.gameState !== GAME_STATE.PLAYER_RESPONSE) {
       // 如果不在响应阶段，不显示错误提示，直接忽略
         return;
@@ -428,6 +483,21 @@
       // 新游戏
         this.startNewGame(1);
         break;
+        
+      default:
+        // 处理暗杠选择
+        if (action.startsWith('gang_') && this._pendingAnGangOptions) {
+          const index = parseInt(action.split('_')[1], 10);
+          if (index >= 0 && index < this._pendingAnGangOptions.length) {
+            const gangResult = this.gameEngine.handlePlayerAnGang(this._pendingAnGangOptions[index]);
+            if (!gangResult.success) {
+              this.uiManager.showToast(gangResult.error || '暗杠失败');
+            }
+          }
+          // 清除临时保存的暗杠选项
+          this._pendingAnGangOptions = null;
+        }
+        break;
       }
 
       this.render();
@@ -506,7 +576,10 @@
         melds: state.melds,
         allDiscardedTiles: state.allDiscardedTiles,
         systemDiscardedThisRound: state.systemDiscardedThisRound,
-        availableActions: state.availableActions || this.availableActions || {},
+        // 玩家回合优先使用this.availableActions（包含摸牌后的暗杠和自摸信息）
+        availableActions: state.gameState === GAME_STATE.PLAYER_TURN 
+          ? { ...state.availableActions, ...this.availableActions }
+          : (state.availableActions || this.availableActions || {}),
         canSelect: state.gameState === GAME_STATE.PLAYER_TURN ||
                  state.gameState === GAME_STATE.PLAYER_RESPONSE
       };
