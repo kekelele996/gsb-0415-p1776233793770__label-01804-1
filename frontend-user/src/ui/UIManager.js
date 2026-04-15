@@ -907,6 +907,15 @@
             enabled = availableActions.hu;
             break;
           }
+        } else if (gameState === GAME_STATE.PLAYER_TURN) {
+          switch (btn.id) {
+          case ACTION_TYPE.GANG:
+            enabled = availableActions.anGang && availableActions.anGang.length > 0;
+            break;
+          case ACTION_TYPE.HU:
+            enabled = availableActions.hu;
+            break;
+          }
         }
 
         // 保存按钮状态
@@ -1260,8 +1269,9 @@
         // 操作按钮
         this.drawActionButtons(gameData.availableActions || {}, gameData.state.gameState);
         // 底部：玩家手牌
-        // 只有在 PLAYER_RESPONSE 状态才允许显示选中状态（牌上移）
-        const allowSelection = gameData.state.gameState === GAME_STATE.PLAYER_RESPONSE;
+        // PLAYER_RESPONSE 状态（吃碰杠胡响应）或正在选择暗杠时允许显示选中状态（牌上移）
+        const allowSelection = gameData.state.gameState === GAME_STATE.PLAYER_RESPONSE ||
+          gameData.isSelectingAnGang;
         this.drawHandTiles(gameData.handTiles, gameData.canSelect, allowSelection);
       }
 
