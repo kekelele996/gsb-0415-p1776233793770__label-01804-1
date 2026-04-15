@@ -79,7 +79,8 @@
         isSelected = false,
         isDisabled = false,
         isFaceDown = false,
-        showShadow = true
+        showShadow = true,
+        isAnGangCandidate = false
       } = options;
 
       const width = this.tileWidth * scale;
@@ -113,6 +114,18 @@
         this.ctx.lineWidth = 3 * scale;
         this.drawRoundedRect(x - 2, y - 2, width + 4, height + 4, 6 * scale);
         this.ctx.stroke();
+      }
+
+      // 暗杠候选牌效果 - 绿色光晕
+      if (isAnGangCandidate) {
+        this.ctx.shadowColor = '#4CAF50';
+        this.ctx.shadowBlur = 12 * scale;
+        this.ctx.strokeStyle = '#4CAF50';
+        this.ctx.lineWidth = 3 * scale;
+        this.drawRoundedRect(x - 2, y - 2, width + 4, height + 4, 6 * scale);
+        this.ctx.stroke();
+        this.ctx.shadowColor = 'transparent';
+        this.ctx.shadowBlur = 0;
       }
 
       // 禁用效果
@@ -669,6 +682,9 @@
       const gap = options.tileGap || this.tileGap;
       // 是否允许显示选中状态（牌上移）
       const allowSelection = options.allowSelection === true;  // 严格检查 true
+      // 暗杠选择状态
+      const selectingAnGang = options.selectingAnGang === true;
+      const anGangOptions = options.anGangOptions || [];
 
       // 计算缩放比例（相对于默认尺寸）
       const scale = tileWidth / this.tileWidth;
@@ -678,6 +694,14 @@
 
         // 如果牌被选中且允许显示选中状态，向上移动半个牌高
         const tileY = (allowSelection && tile.isSelected) ? y - tileHeight * 0.5 : y;
+
+        // 检查当前牌是否属于某个暗杠选项
+        let isAnGangCandidate = false;
+        if (selectingAnGang && anGangOptions.length > 0) {
+          isAnGangCandidate = anGangOptions.some(option =>
+            option.some(t => t.suit === tile.suit && t.value === tile.value)
+          );
+        }
 
         positions.push({
           tile,
@@ -691,7 +715,8 @@
         this.drawTile(tile, x, tileY, {
           ...options,
           scale: scale,
-          isSelected: false // 不使用黄色边框，用位置变化表示选中
+          isSelected: false, // 不使用黄色边框，用位置变化表示选中
+          isAnGangCandidate: isAnGangCandidate // 暗杠候选牌高亮
         });
       });
 

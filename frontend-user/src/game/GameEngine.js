@@ -600,13 +600,27 @@
       const state = this.gameStateManager.getState();
 
       // 计算当前可用的操作
-      let availableActions = { chi: [], peng: false, gang: false, hu: false };
+      let availableActions = { chi: [], peng: false, gang: false, hu: false, anGang: [] };
       if (state.gameState === GAME_STATE.PLAYER_RESPONSE && this.currentSystemTile) {
         availableActions = this.playerController.getAvailableActions(this.currentSystemTile, {
           chiCount: state.chiCount,
           melds: this.playerController.getMelds(),
           isPlayerTurn: false
         });
+      } else if (state.gameState === GAME_STATE.PLAYER_TURN) {
+        // 玩家回合状态：检查暗杠和自摸
+        const winResult = WinChecker.checkWin(
+          this.playerController.getHandTiles(),
+          this.playerController.getMelds()
+        );
+        const anGangOptions = ActionChecker.getAnGangCombinations(
+          this.playerController.getHandTiles()
+        );
+        availableActions = {
+          anGang: anGangOptions,
+          hu: winResult.canWin,
+          huResult: winResult
+        };
       }
 
       return {
