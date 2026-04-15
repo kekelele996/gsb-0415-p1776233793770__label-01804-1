@@ -1,0 +1,119 @@
+# ===== 通用忽略文件 =====
+
+# 操作系统文件
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE 和编辑器
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
+*.iml
+
+# ===== Node.js / 前端项目 =====
+
+# 依赖目录
+node_modules/
+*/node_modules/
+frontend-user/node_modules/
+
+# 日志文件
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# 运行时数据
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# 测试覆盖率
+coverage/
+*/coverage/
+frontend-user/coverage/
+*.lcov
+.nyc_output/
+
+# 构建产物
+dist/
+build/
+*/dist/
+*/build/
+frontend-user/dist/
+frontend-user/build/
+
+# 缓存目录
+.npm/
+.eslintcache
+.cache/
+*.cache
+
+# 环境变量文件
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env*.local
+
+# TypeScript 缓存
+*.tsbuildinfo
+
+# Optional npm cache directory
+.npm
+
+# Optional REPL history
+.node_repl_history
+
+# ===== Docker =====
+
+# Docker 相关
+.docker/
+docker-compose.override.yml
+
+# ===== 微信小游戏 =====
+
+# 微信开发者工具
+.miniprogramtmp/
+miniprogram_npm/
+unpackage/
+
+# ===== 其他 =====
+
+# 临时文件
+tmp/
+temp/
+*.tmp
+*.temp
+
+# 备份文件
+*.bak
+*.backup
+
+# 压缩文件
+*.zip
+*.tar.gz
+*.rar
+
+# 敏感信息
+*.pem
+*.key
+secrets/
+credentials/

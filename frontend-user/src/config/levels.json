@@ -1,0 +1,193 @@
+{
+  "levels": [
+    {
+      "level": 1,
+      "name": "新手入门",
+      "targetScore": 50,
+      "description": "熟悉基本规则，完成第一次闯关",
+      "tips": [
+        "尝试吃碰杠来快速得分",
+        "注意管理吃牌次数"
+      ],
+      "rewards": {
+        "baseExp": 10,
+        "perfectBonus": 20
+      }
+    },
+    {
+      "level": 2,
+      "name": "初窥门径",
+      "targetScore": 80,
+      "description": "开始挑战更高的目标分数",
+      "tips": [
+        "碰牌得20分，比吃牌更划算",
+        "尝试组合顺子和刻子"
+      ],
+      "rewards": {
+        "baseExp": 15,
+        "perfectBonus": 30
+      }
+    },
+    {
+      "level": 3,
+      "name": "小试牛刀",
+      "targetScore": 120,
+      "description": "展现你的麻将技巧",
+      "tips": [
+        "杠牌得50分，是高分的关键",
+        "关注手牌中的四张相同牌"
+      ],
+      "rewards": {
+        "baseExp": 20,
+        "perfectBonus": 40
+      }
+    },
+    {
+      "level": 4,
+      "name": "渐入佳境",
+      "targetScore": 160,
+      "description": "更高的目标需要更好的策略",
+      "tips": [
+        "胡牌是获得高分的最佳方式",
+        "尽量保持听牌状态"
+      ],
+      "rewards": {
+        "baseExp": 25,
+        "perfectBonus": 50
+      }
+    },
+    {
+      "level": 5,
+      "name": "技艺精进",
+      "targetScore": 200,
+      "description": "真正的挑战开始了",
+      "tips": [
+        "番型越复杂，胡牌得分越高",
+        "清一色和对对胡都是不错的选择"
+      ],
+      "rewards": {
+        "baseExp": 30,
+        "perfectBonus": 60
+      }
+    },
+    {
+      "level": 6,
+      "name": "炉火纯青",
+      "targetScore": 250,
+      "description": "展示你精湛的麻将技艺",
+      "tips": [
+        "合理规划每一手牌",
+        "有时候放弃胡牌去争取更高番型"
+      ],
+      "rewards": {
+        "baseExp": 35,
+        "perfectBonus": 70
+      }
+    },
+    {
+      "level": 7,
+      "name": "出神入化",
+      "targetScore": 300,
+      "description": "只有高手才能到达这里",
+      "tips": [
+        "门清自摸有额外加成",
+        "注意把握时机"
+      ],
+      "rewards": {
+        "baseExp": 40,
+        "perfectBonus": 80
+      }
+    },
+    {
+      "level": 8,
+      "name": "登峰造极",
+      "targetScore": 360,
+      "description": "向最高峰发起冲击",
+      "tips": [
+        "每一步都要深思熟虑",
+        "风险与收益并存"
+      ],
+      "rewards": {
+        "baseExp": 45,
+        "perfectBonus": 90
+      }
+    },
+    {
+      "level": 9,
+      "name": "一代宗师",
+      "targetScore": 420,
+      "description": "宗师级的挑战",
+      "tips": [
+        "尝试大番型如大四喜",
+        "保持冷静，稳中求胜"
+      ],
+      "rewards": {
+        "baseExp": 50,
+        "perfectBonus": 100
+      }
+    },
+    {
+      "level": 10,
+      "name": "麻将之神",
+      "targetScore": 500,
+      "description": "终极挑战，成为传说",
+      "tips": [
+        "运用你学到的所有技巧",
+        "相信自己，创造奇迹"
+      ],
+      "rewards": {
+        "baseExp": 100,
+        "perfectBonus": 200
+      }
+    }
+  ],
+  "difficultySettings": {
+    "easy": {
+      "scoreMultiplier": 0.8,
+      "maxRounds": 25,
+      "maxChiCount": 3
+    },
+    "normal": {
+      "scoreMultiplier": 1.0,
+      "maxRounds": 20,
+      "maxChiCount": 2
+    },
+    "hard": {
+      "scoreMultiplier": 1.3,
+      "maxRounds": 15,
+      "maxChiCount": 1
+    }
+  },
+  "achievements": [
+    {
+      "id": "first_win",
+      "name": "初出茅庐",
+      "description": "完成第一关",
+      "icon": "🎯"
+    },
+    {
+      "id": "first_hu",
+      "name": "和气生财",
+      "description": "第一次胡牌",
+      "icon": "🀄"
+    },
+    {
+      "id": "gang_master",
+      "name": "杠上开花",
+      "description": "单关杠牌3次",
+      "icon": "💎"
+    },
+    {
+      "id": "perfect_level",
+      "name": "完美通关",
+      "description": "获得3星评价",
+      "icon": "⭐"
+    },
+    {
+      "id": "all_clear",
+      "name": "麻将大师",
+      "description": "通关全部10关",
+      "icon": "🏆"
+    }
+  ]
+}

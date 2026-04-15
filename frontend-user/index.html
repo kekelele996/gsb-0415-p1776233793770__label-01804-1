@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>麻将闯关小游戏</title>
+  <style>
+    /* ========== 基础重置 ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* ========== 字体层级规范 ========== */
+    :root {
+      /* 主色调 - 麻将桌绿色系，无紫色 */
+      --color-primary: #2E7D32;
+      --color-primary-dark: #1B5E20;
+      --color-primary-light: #4CAF50;
+      --color-accent: #FFC107;
+      --color-danger: #D32F2F;
+      --color-success: #43A047;
+      --color-background: #1B5E20;
+      --color-surface: #2E7D32;
+      --color-text-primary: #FFFFFF;
+      --color-text-secondary: rgba(255, 255, 255, 0.7);
+
+      /* 字体尺寸层级 */
+      --font-size-h1: 28px;
+      --font-size-h2: 24px;
+      --font-size-h3: 20px;
+      --font-size-body: 16px;
+      --font-size-small: 14px;
+      --font-size-tiny: 12px;
+
+      /* 行高 */
+      --line-height-tight: 1.2;
+      --line-height-normal: 1.5;
+      --line-height-loose: 1.8;
+
+      /* 间距 */
+      --spacing-xs: 4px;
+      --spacing-sm: 8px;
+      --spacing-md: 16px;
+      --spacing-lg: 24px;
+      --spacing-xl: 32px;
+
+      /* 圆角 */
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+
+      /* 过渡动画 */
+      --transition-fast: 150ms ease;
+      --transition-normal: 300ms ease;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--color-background);
+      font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      font-size: var(--font-size-body);
+      line-height: var(--line-height-normal);
+      color: var(--color-text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ========== 游戏容器 ========== */
+    #gameContainer {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
+    }
+
+    #gameCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      touch-action: none;
+      border-radius: var(--radius-md);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      transition: box-shadow var(--transition-normal);
+    }
+
+    #gameCanvas:hover {
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    /* ========== 加载界面 ========== */
+    #loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: var(--color-text-primary);
+      z-index: 1000;
+      transition: opacity var(--transition-normal), visibility var(--transition-normal);
+    }
+
+    #loading h1 {
+      font-size: var(--font-size-h1);
+      font-weight: 700;
+      margin-bottom: var(--spacing-lg);
+      letter-spacing: 2px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    #loading .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      border-top-color: var(--color-accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    #loading p {
+      font-size: var(--font-size-body);
+      color: var(--color-text-secondary);
+      margin-top: var(--spacing-lg);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    #loading.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* ========== 交互反馈样式 ========== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--spacing-sm) var(--spacing-md);
+      font-size: var(--font-size-body);
+      font-weight: 600;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      outline: none;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-primary {
+      background: var(--color-accent);
+      color: #212121;
+    }
+
+    .btn-primary:hover {
+      background: #FFD54F;
+    }
+
+    /* ========== 无障碍支持 ========== */
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ========== 响应式布局 ========== */
+    /* 小屏幕手机 */
+    @media screen and (max-width: 375px) {
+      :root {
+        --font-size-h1: 22px;
+        --font-size-h2: 18px;
+        --font-size-h3: 16px;
+        --font-size-body: 14px;
+        --font-size-small: 12px;
+        --font-size-tiny: 10px;
+      }
+
+      #gameContainer {
+        padding: 5px;
+      }
+
+      #gameCanvas {
+        border-radius: var(--radius-sm);
+      }
+    }
+
+    /* 中等屏幕手机 */
+    @media screen and (min-width: 376px) and (max-width: 600px) {
+      :root {
+        --font-size-h1: 24px;
+        --font-size-h2: 20px;
+        --font-size-h3: 18px;
+        --font-size-body: 15px;
+        --font-size-small: 13px;
+        --font-size-tiny: 11px;
+      }
+
+      #gameContainer {
+        padding: 8px;
+      }
+    }
+
+    /* 平板和桌面 */
+    @media screen and (min-width: 601px) {
+      #gameContainer {
+        padding: 16px;
+      }
+
+      #gameCanvas {
+        border-radius: var(--radius-lg);
+      }
+    }
+
+    /* 横屏模式提示 */
+    @media screen and (orientation: landscape) and (max-height: 500px) {
+      #gameContainer::before {
+        content: '请旋转设备至竖屏模式以获得最佳体验';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 20px 30px;
+        border-radius: 10px;
+        font-size: 16px;
+        text-align: center;
+        z-index: 100;
+      }
+    }
+
+    /* 安全区域适配（iOS 刘海屏等） */
+    @supports (padding-top: env(safe-area-inset-top)) {
+      #gameContainer {
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+        padding-left: max(10px, env(safe-area-inset-left));
+        padding-right: max(10px, env(safe-area-inset-right));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <h1>🀄 麻将闯关</h1>
+    <div class="spinner"></div>
+    <p>加载中...</p>
+  </div>
+
+  <div id="gameContainer">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <script>
+    // CommonJS polyfill for browser
+    const modules = {};
+    const moduleCache = {};
+
+    function define(name, factory) {
+      modules[name] = factory;
+    }
+
+    function require(name) {
+      // 标准化路径
+      if (moduleCache[name]) return moduleCache[name];
+
+      const factory = modules[name];
+      if (!factory) {
+        throw new Error(`Module not found: ${name}`);
+      }
+
+      const module = { exports: {} };
+      factory(module, module.exports, require);
+      moduleCache[name] = module.exports;
+      return module.exports;
+    }
+
+    // 模拟微信小游戏环境
+    window.wx = {
+      getSystemInfoSync: () => ({
+        windowWidth: window.innerWidth,
+        windowHeight: window.innerHeight,
+        pixelRatio: window.devicePixelRatio || 1
+      }),
+      createCanvas: () => document.getElementById('gameCanvas'),
+      onTouchStart: (callback) => {
+        document.addEventListener('touchstart', (e) => {
+          callback({ touches: e.touches });
+        });
+      },
+      onTouchMove: (callback) => {
+        document.addEventListener('touchmove', (e) => {
+          callback({ touches: e.touches });
+        });
+      },
+      onTouchEnd: (callback) => {
+        document.addEventListener('touchend', (e) => {
+          callback({ changedTouches: e.changedTouches });
+        });
+      },
+      onHide: (callback) => {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) callback();
+        });
+      },
+      onShow: (callback) => {
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) callback();
+        });
+      },
+      onMemoryWarning: () => {},
+      setStorage: (opts) => {
+        try {
+          localStorage.setItem(opts.key, opts.data);
+          opts.success && opts.success();
+        } catch (e) {
+          opts.fail && opts.fail(e);
+        }
+      },
+      getStorage: (opts) => {
+        try {
+          const data = localStorage.getItem(opts.key);
+          opts.success && opts.success({ data });
+        } catch (e) {
+          opts.fail && opts.fail(e);
+        }
+      },
+      removeStorage: (opts) => {
+        try {
+          localStorage.removeItem(opts.key);
+          opts.success && opts.success();
+        } catch (e) {
+          opts.fail && opts.fail(e);
+        }
+      },
+      clearStorage: (opts) => {
+        try {
+          localStorage.clear();
+          opts.success && opts.success();
+        } catch (e) {
+          opts.fail && opts.fail(e);
+        }
+      }
+    };
+  </script>
+
+  <!-- 按依赖顺序加载模块 -->
+  <script src="src/core/constants.js"></script>
+  <script src="src/core/Tile.js"></script>
+  <script src="src/core/TileSet.js"></script>
+  <script src="src/core/WinChecker.js"></script>
+  <script src="src/core/ActionChecker.js"></script>
+  <script src="src/core/ScoreCalculator.js"></script>
+  <script src="src/utils/Cache.js"></script>
+  <script src="src/utils/HiDPIManager.js"></script>
+  <script src="src/utils/PerformanceMonitor.js"></script>
+  <script src="src/utils/ResourceLoader.js"></script>
+  <script src="src/managers/GameStateManager.js"></script>
+  <script src="src/managers/StorageManager.js"></script>
+  <script src="src/managers/TurnManager.js"></script>
+  <script src="src/ui/TileRenderer.js"></script>
+  <script src="src/ui/AnimationManager.js"></script>
+  <script src="src/ui/UIManager.js"></script>
+  <script src="src/game/AIController.js"></script>
+  <script src="src/game/PlayerController.js"></script>
+  <script src="src/game/GameEngine.js"></script>
+  <script src="src/game/MahjongGame.js"></script>
+
+  <script>
+    // 初始化游戏
+    function initGame() {
+      const canvas = document.getElementById('gameCanvas');
+      const container = document.getElementById('gameContainer');
+      const ctx = canvas.getContext('2d');
+
+      // 设置画布尺寸 - 支持高 DPI 屏幕以提高清晰度
+      const updateCanvasSize = () => {
+        const dpr = window.devicePixelRatio || 1;
+
+        // 响应式尺寸计算：根据容器尺寸自适应
+        const containerWidth = container.clientWidth;
+        const containerHeight = container.clientHeight;
+
+        // 移动端：尽量填满屏幕，只留少量边距
+        const isMobile = containerWidth <= 600;
+        const edgePadding = isMobile ? 0 : 20;
+
+        // 可用空间
+        let width = containerWidth - edgePadding;
+        let height = containerHeight - edgePadding;
+
+        // 桌面端限制最大尺寸
+        if (!isMobile) {
+          const maxWidth = 450;
+          const maxHeight = 800;
+
+          // 保持宽高比约 0.56 (9:16)
+          const targetRatio = 0.56;
+
+          if (width > maxWidth) {
+            width = maxWidth;
+            height = Math.min(height, Math.floor(width / targetRatio));
+          }
+          if (height > maxHeight) {
+            height = maxHeight;
+            width = Math.min(width, Math.floor(height * targetRatio));
+          }
+        }
+
+        // 最小尺寸限制
+        width = Math.max(width, 320);
+        height = Math.max(height, 500);
+
+        // 设置实际像素尺寸（考虑设备像素比）
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+
+        // 设置显示尺寸
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+
+        // 缩放上下文以匹配设备像素比，提高渲染清晰度
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        console.log('Canvas size:', width, 'x', height, 'dpr:', dpr, 'mobile:', isMobile);
+
+        return { width, height, dpr };
+      };
+
+      updateCanvasSize();
+
+      // 创建游戏实例
+      const game = new MahjongGame(canvas, {
+        autoSave: true
+      });
+
+      // 监听窗口尺寸变化 - 需要同步更新画布和UI
+      let resizeTimeout;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+          updateCanvasSize();
+          // 通知 UIManager 更新尺寸
+          if (game.uiManager) {
+            game.uiManager.updateSize();
+          }
+          // 重绘游戏
+          game.render();
+        }, 100);
+      });
+
+      // 设置 UIManager 的 resize 回调
+      game.uiManager.onResize = () => {
+        game.render();
+      };
+
+      // 隐藏加载界面
+      document.getElementById('loading').classList.add('hidden');
+
+      // 启动游戏（与微信小游戏保持一致，会检查存档）
+      game.start();
+
+      // 保存到全局以便调试
+      window.game = game;
+
+      console.log('麻将闯关游戏初始化完成');
+    }
+
+    // 页面加载完成后初始化
+    window.addEventListener('load', () => {
+      setTimeout(initGame, 500);
+    });
+  </script>
+</body>
+</html>
