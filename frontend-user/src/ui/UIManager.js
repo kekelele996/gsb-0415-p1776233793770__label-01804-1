@@ -907,6 +907,15 @@
             enabled = availableActions.hu;
             break;
           }
+        } else if (gameState === GAME_STATE.PLAYER_TURN) {
+          switch (btn.id) {
+          case ACTION_TYPE.GANG:
+            enabled = availableActions.anGang && availableActions.anGang.length > 0;
+            break;
+          case ACTION_TYPE.HU:
+            enabled = availableActions.hu;
+            break;
+          }
         }
 
         // 保存按钮状态
@@ -1003,7 +1012,7 @@
    * @param {boolean} canSelect - 是否可以选择
    * @param {boolean} allowSelection - 是否允许显示选中状态（牌上移）
    */
-    drawHandTiles(handTiles, canSelect = true, allowSelection = false) {
+    drawHandTiles(handTiles, canSelect = true, allowSelection = false, anGangInfo = {}) {
       const area = this.layout.handArea;
       const { tileWidth, tileHeight, tileGap } = this.layout;
 
@@ -1052,7 +1061,9 @@
           tileWidth: actualTileWidth,
           tileHeight: actualTileHeight,
           tileGap: actualGap,
-          allowSelection: allowSelection  // 只有在允许时才显示选中状态
+          allowSelection: allowSelection,  // 只有在允许时才显示选中状态
+          selectingAnGang: anGangInfo.selectingAnGang,
+          anGangOptions: anGangInfo.anGangOptions
         }
       );
 
@@ -1262,7 +1273,10 @@
         // 底部：玩家手牌
         // 只有在 PLAYER_RESPONSE 状态才允许显示选中状态（牌上移）
         const allowSelection = gameData.state.gameState === GAME_STATE.PLAYER_RESPONSE;
-        this.drawHandTiles(gameData.handTiles, gameData.canSelect, allowSelection);
+        this.drawHandTiles(gameData.handTiles, gameData.canSelect, allowSelection, {
+          selectingAnGang: gameData.selectingAnGang,
+          anGangOptions: gameData.anGangOptions
+        });
       }
 
       // 绘制提示消息（在模态框下层）

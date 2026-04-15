@@ -54,6 +54,10 @@
       // 防止重复点击的标志
       this.isProcessingAction = false;
 
+      // 暗杠选择状态
+      this.selectingAnGang = false;
+      this.anGangOptions = [];
+
       // 是否已经显示过关提示（避免重复提示）
       this.hasShownTargetReached = false;
 
@@ -134,6 +138,12 @@
 
       this.gameEngine.on('playerGang', (data) => {
         console.log('玩家杠牌，得分:', data.score);
+        this.playActionAnimation('gang', data);
+        this.render();
+      });
+
+      this.gameEngine.on('playerAnGang', (data) => {
+        console.log('玩家暗杠，得分:', data.score);
         this.playActionAnimation('gang', data);
         this.render();
       });
@@ -285,6 +295,12 @@
 
       const state = this.gameEngine.getGameState();
 
+      // 暗杠选择模式
+      if (this.selectingAnGang && this.anGangOptions.length > 0) {
+        this.handleAnGangSelection(tileInfo.tile);
+        return;
+      }
+
       // 玩家回合，点击出牌（直接出牌，不显示选择效果）
       if (state.gameState === GAME_STATE.PLAYER_TURN) {
         const result = this.gameEngine.handlePlayerDiscard(tileInfo.tile);
@@ -308,6 +324,46 @@
     }
 
     /**
+     * 处理暗杠选择
+     * @param {Tile} tile - 点击的牌
+     */
+    handleAnGangSelection(tile) {
+      // 查找包含该牌的暗杠选项
+      const selectedOption = this.anGangOptions.find(option =>
+        option.some(t => t.suit === tile.suit && t.value === tile.value)
+      );
+
+      if (selectedOption) {
+        // 执行暗杠
+        const result = this.gameEngine.handlePlayerAnGang(selectedOption);
+        if (result.success) {
+          // 暗杠成功后，重新检查自摸和暗杠
+          this.updatePlayerTurnAvailableActions();
+        } else {
+          this.uiManager.showToast(result.error || '暗杠失败');
+        }
+      } else {
+        this.uiManager.showToast('请选择可以暗杠的牌组');
+      }
+
+      // 无论成功与否，都退出暗杠选择模式
+      this.cancelAnGangSelection();
+      this.render();
+    }
+
+    /**
+     * 取消暗杠选择
+     */
+    cancelAnGangSelection() {
+      this.selectingAnGang = false;
+      this.anGangOptions = [];
+      // 清除手牌选中状态
+      this.gameEngine.playerController.handTiles.forEach(tile => {
+        tile.isSelected = false;
+      });
+    }
+
+    /**
    * 处理按钮点击
    * @param {string} buttonId - 按钮ID
    */
@@ -318,6 +374,12 @@
       }
 
       const state = this.gameEngine.getGameState();
+
+      // 玩家回合状态处理（暗杠、自摸）
+      if (state.gameState === GAME_STATE.PLAYER_TURN) {
+        this.handlePlayerTurnAction(buttonId);
+        return;
+      }
 
       if (state.gameState !== GAME_STATE.PLAYER_RESPONSE) {
       // 如果不在响应阶段，不显示错误提示，直接忽略
@@ -388,6 +450,101 @@
           this.isProcessingAction = false;
         }, 300);
       }
+    }
+
+    /**
+     * 处理玩家回合的操作（暗杠、自摸）
+     * @param {string} buttonId - 按钮ID
+     */
+    handlePlayerTurnAction(buttonId) {
+      // 设置处理中标志
+      this.isProcessingAction = true;
+
+      try {
+        switch (buttonId) {
+        case ACTION_TYPE.GANG: {
+          // 暗杠
+          const anGangOptions = this.availableActions?.anGang || [];
+          if (anGangOptions.length === 0) {
+            this.uiManager.showToast('当前无法暗杠');
+            break;
+          }
+
+          // 如果已经在暗杠选择模式，再次点击则取消选择
+          if (this.selectingAnGang) {
+            this.cancelAnGangSelection();
+            this.uiManager.showToast('已取消暗杠选择');
+            break;
+          }
+
+          // 只有一个暗杠选项，直接执行
+          if (anGangOptions.length === 1) {
+            const result = this.gameEngine.handlePlayerAnGang(anGangOptions[0]);
+            if (result.success) {
+              // 暗杠成功后，重新检查自摸和暗杠
+              this.updatePlayerTurnAvailableActions();
+            } else {
+              this.uiManager.showToast(result.error || '暗杠失败');
+            }
+          } else {
+            // 多个暗杠选项，进入选择模式
+            this.selectingAnGang = true;
+            this.anGangOptions = anGangOptions;
+            this.uiManager.showToast(`有${anGangOptions.length}组牌可以暗杠，请点击要杠的牌`);
+          }
+          break;
+        }
+
+        case ACTION_TYPE.HU: {
+          // 自摸胡牌
+          if (!this.availableActions?.hu) {
+            this.uiManager.showToast('当前无法自摸');
+            break;
+          }
+
+          const result = this.gameEngine.handlePlayerSelfHu();
+          if (!result.success) {
+            this.uiManager.showToast(result.error || '自摸失败');
+          }
+          break;
+        }
+        }
+
+        this.render();
+      } finally {
+        // 延迟重置处理标志，防止快速连续点击
+        setTimeout(() => {
+          this.isProcessingAction = false;
+        }, 300);
+      }
+    }
+
+    /**
+     * 更新玩家回合的可用操作（暗杠后重新检查）
+     */
+    updatePlayerTurnAvailableActions() {
+      const WinChecker = (typeof require !== 'undefined' && typeof module !== 'undefined')
+        ? require('../core/WinChecker.js').WinChecker : window.WinChecker;
+      const ActionChecker = (typeof require !== 'undefined' && typeof module !== 'undefined')
+        ? require('../core/ActionChecker.js').ActionChecker : window.ActionChecker;
+
+      // 检查自摸胡牌
+      const winResult = WinChecker.checkWin(
+        this.gameEngine.playerController.getHandTiles(),
+        this.gameEngine.playerController.getMelds()
+      );
+
+      // 检查暗杠
+      const anGangOptions = ActionChecker.getAnGangCombinations(
+        this.gameEngine.playerController.getHandTiles()
+      );
+
+      // 更新可用操作
+      this.availableActions = {
+        anGang: anGangOptions,
+        hu: winResult.canWin,
+        huResult: winResult
+      };
     }
 
     /**
@@ -508,7 +665,9 @@
         systemDiscardedThisRound: state.systemDiscardedThisRound,
         availableActions: state.availableActions || this.availableActions || {},
         canSelect: state.gameState === GAME_STATE.PLAYER_TURN ||
-                 state.gameState === GAME_STATE.PLAYER_RESPONSE
+                 state.gameState === GAME_STATE.PLAYER_RESPONSE,
+        selectingAnGang: this.selectingAnGang,
+        anGangOptions: this.anGangOptions
       };
 
       this.uiManager.render(renderData);
