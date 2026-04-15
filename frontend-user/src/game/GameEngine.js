@@ -607,6 +607,20 @@
           melds: this.playerController.getMelds(),
           isPlayerTurn: false
         });
+      } else if (state.gameState === GAME_STATE.PLAYER_TURN) {
+        // 玩家回合：检查自摸和暗杠
+        const winResult = WinChecker.checkWin(
+          this.playerController.getHandTiles(),
+          this.playerController.getMelds()
+        );
+        const anGangOptions = ActionChecker.getAnGangCombinations(
+          this.playerController.getHandTiles()
+        );
+        availableActions = {
+          anGang: anGangOptions,
+          hu: winResult.canWin,
+          huResult: winResult
+        };
       }
 
       return {

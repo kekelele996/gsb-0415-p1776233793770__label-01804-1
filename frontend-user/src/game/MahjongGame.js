@@ -18,6 +18,10 @@
     ? require('../core/constants.js').ACTION_TYPE : global.ACTION_TYPE;
   const UI_CONFIG = (typeof require !== 'undefined' && typeof module !== 'undefined')
     ? require('../core/constants.js').UI_CONFIG : global.UI_CONFIG;
+  const WinChecker = (typeof require !== 'undefined' && typeof module !== 'undefined')
+    ? require('../core/WinChecker.js').WinChecker : global.WinChecker;
+  const ActionChecker = (typeof require !== 'undefined' && typeof module !== 'undefined')
+    ? require('../core/ActionChecker.js').ActionChecker : global.ActionChecker;
 
   /**
  * 麻将闯关游戏主类
@@ -53,6 +57,9 @@
 
       // 防止重复点击的标志
       this.isProcessingAction = false;
+
+      // 是否正在选择暗杠牌
+      this.isSelectingAnGang = false;
 
       // 是否已经显示过关提示（避免重复提示）
       this.hasShownTargetReached = false;
@@ -109,6 +116,9 @@
           await this.playDrawAnimation(data.drawnTile);
         }
 
+        // 新回合开始，退出暗杠选择模式
+        this.isSelectingAnGang = false;
+
         // 更新可用操作
         this.availableActions = {
           anGang: data.anGangOptions,
@@ -138,6 +148,29 @@
         this.render();
       });
 
+      this.gameEngine.on('playerAnGang', async (data) => {
+        console.log('玩家暗杠，得分:', data.score);
+        this.playActionAnimation('gang', data);
+
+        // 暗杠后重新检查是否可以自摸或继续暗杠
+        const winResult = WinChecker.checkWin(
+          this.gameEngine.playerController.getHandTiles(),
+          this.gameEngine.playerController.getMelds()
+        );
+        const anGangOptions = ActionChecker.getAnGangCombinations(
+          this.gameEngine.playerController.getHandTiles()
+        );
+
+        // 更新可用操作
+        this.availableActions = {
+          anGang: anGangOptions,
+          hu: winResult.canWin,
+          huResult: winResult
+        };
+
+        this.render();
+      });
+
       this.gameEngine.on('playerHu', (data) => {
         console.log('玩家胡牌！得分:', data.score);
         this.playWinAnimation(data);
@@ -156,6 +189,9 @@
         this.gameEngine.playerController.handTiles.forEach(tile => {
           tile.isSelected = false;
         });
+
+        // 出牌后退出暗杠选择模式
+        this.isSelectingAnGang = false;
 
         this.playScoreAnimation(data.score);
         this.render();
@@ -285,16 +321,28 @@
 
       const state = this.gameEngine.getGameState();
 
-      // 玩家回合，点击出牌（直接出牌，不显示选择效果）
+      // 玩家回合
       if (state.gameState === GAME_STATE.PLAYER_TURN) {
-        const result = this.gameEngine.handlePlayerDiscard(tileInfo.tile);
-        if (result.success) {
-        // 出牌成功后，确保清除所有选择状态
-          this.gameEngine.playerController.clearSelection();
-          this.gameEngine.playerController.handTiles.forEach(tile => {
-            tile.isSelected = false;
-          });
-          this.render();
+        // 如果正在选择暗杠牌，点击牌切换选择状态
+        if (this.isSelectingAnGang) {
+          const success = this.gameEngine.playerController.selectTile(tileInfo.tile);
+          if (success) {
+            this.render();
+          }
+        }
+        // 否则直接出牌
+        else {
+          const result = this.gameEngine.handlePlayerDiscard(tileInfo.tile);
+          if (result.success) {
+          // 出牌成功后，确保清除所有选择状态
+            this.gameEngine.playerController.clearSelection();
+            this.gameEngine.playerController.handTiles.forEach(tile => {
+              tile.isSelected = false;
+            });
+            // 出牌后退出暗杠选择模式
+            this.isSelectingAnGang = false;
+            this.render();
+          }
         }
       }
       // 响应阶段，选择用于吃牌的牌（牌向上移动表示选中）
@@ -319,66 +367,120 @@
 
       const state = this.gameEngine.getGameState();
 
-      if (state.gameState !== GAME_STATE.PLAYER_RESPONSE) {
-      // 如果不在响应阶段，不显示错误提示，直接忽略
-        return;
-      }
-
       // 设置处理中标志
       this.isProcessingAction = true;
 
       try {
-        switch (buttonId) {
-        case ACTION_TYPE.PASS:
-          this.gameEngine.handlePlayerResponse(ACTION_TYPE.PASS);
-          break;
+        if (state.gameState === GAME_STATE.PLAYER_RESPONSE) {
+          switch (buttonId) {
+          case ACTION_TYPE.PASS:
+            this.gameEngine.handlePlayerResponse(ACTION_TYPE.PASS);
+            break;
 
-        case ACTION_TYPE.CHI: {
-        // 获取可用的吃牌组合
-          const gameState = this.gameEngine.getGameState();
-          const chiCombos = gameState.availableActions?.chi || [];
+          case ACTION_TYPE.CHI: {
+          // 获取可用的吃牌组合
+            const gameState = this.gameEngine.getGameState();
+            const chiCombos = gameState.availableActions?.chi || [];
 
-          if (chiCombos.length === 0) {
-            this.uiManager.showToast('当前无法吃牌');
+            if (chiCombos.length === 0) {
+              this.uiManager.showToast('当前无法吃牌');
+              break;
+            }
+
+            // 获取选中的牌
+            const selectedTiles = this.gameEngine.playerController.selectedTiles;
+
+            if (selectedTiles.length === 2) {
+            // 已选择2张牌，尝试吃牌
+              const result = this.gameEngine.handlePlayerResponse(ACTION_TYPE.CHI, { selectedTiles });
+              if (!result.success) {
+                this.uiManager.showToast(result.error || '吃牌失败');
+              }
+            } else if (chiCombos.length === 1) {
+            // 只有一种吃法，自动执行
+              const combo = chiCombos[0];
+              const result = this.gameEngine.handlePlayerResponse(ACTION_TYPE.CHI, {
+                selectedTiles: combo.tiles
+              });
+              if (!result.success) {
+                this.uiManager.showToast(result.error || '吃牌失败');
+              }
+            } else {
+            // 有多种吃法，提示选择
+              this.uiManager.showToast('请先选择2张手牌用于吃牌');
+            }
             break;
           }
 
-          // 获取选中的牌
-          const selectedTiles = this.gameEngine.playerController.selectedTiles;
+          case ACTION_TYPE.PENG:
+            this.gameEngine.handlePlayerResponse(ACTION_TYPE.PENG);
+            break;
 
-          if (selectedTiles.length === 2) {
-          // 已选择2张牌，尝试吃牌
-            const result = this.gameEngine.handlePlayerResponse(ACTION_TYPE.CHI, { selectedTiles });
-            if (!result.success) {
-              this.uiManager.showToast(result.error || '吃牌失败');
-            }
-          } else if (chiCombos.length === 1) {
-          // 只有一种吃法，自动执行
-            const combo = chiCombos[0];
-            const result = this.gameEngine.handlePlayerResponse(ACTION_TYPE.CHI, {
-              selectedTiles: combo.tiles
-            });
-            if (!result.success) {
-              this.uiManager.showToast(result.error || '吃牌失败');
-            }
-          } else {
-          // 有多种吃法，提示选择
-            this.uiManager.showToast('请先选择2张手牌用于吃牌');
+          case ACTION_TYPE.GANG:
+            this.gameEngine.handlePlayerResponse(ACTION_TYPE.GANG);
+            break;
+
+          case ACTION_TYPE.HU:
+            this.gameEngine.handlePlayerResponse(ACTION_TYPE.HU);
+            break;
           }
-          break;
-        }
+        } else if (state.gameState === GAME_STATE.PLAYER_TURN) {
+          switch (buttonId) {
+          case ACTION_TYPE.GANG: {
+            const anGangOptions = state.availableActions?.anGang || [];
+            if (anGangOptions.length === 0) {
+              this.uiManager.showToast('当前无法暗杠');
+              break;
+            }
 
-        case ACTION_TYPE.PENG:
-          this.gameEngine.handlePlayerResponse(ACTION_TYPE.PENG);
-          break;
+            const selectedTiles = this.gameEngine.playerController.selectedTiles;
 
-        case ACTION_TYPE.GANG:
-          this.gameEngine.handlePlayerResponse(ACTION_TYPE.GANG);
-          break;
+            // 如果已经在选择暗杠模式且选中了4张牌，尝试执行暗杠
+            if (this.isSelectingAnGang && selectedTiles.length === 4) {
+              const matchingOption = anGangOptions.find(option => {
+                const optionTileIds = option.tiles.map(t => t.id).sort();
+                const selectedTileIds = selectedTiles.map(t => t.id).sort();
+                return optionTileIds.length === selectedTileIds.length &&
+                       optionTileIds.every((id, index) => id === selectedTileIds[index]);
+              });
 
-        case ACTION_TYPE.HU:
-          this.gameEngine.handlePlayerResponse(ACTION_TYPE.HU);
-          break;
+              if (matchingOption) {
+                const result = this.gameEngine.handlePlayerAnGang(matchingOption);
+                if (result.success) {
+                  this.isSelectingAnGang = false;
+                  this.gameEngine.playerController.clearSelection();
+                } else {
+                  this.uiManager.showToast(result.error || '暗杠失败');
+                }
+              } else {
+                this.uiManager.showToast('选择的牌不符合暗杠条件');
+              }
+            }
+            // 如果只有1个暗杠选项，直接执行
+            else if (anGangOptions.length === 1) {
+              const result = this.gameEngine.handlePlayerAnGang(anGangOptions[0]);
+              if (!result.success) {
+                this.uiManager.showToast(result.error || '暗杠失败');
+              }
+            }
+            // 有多个暗杠选项，进入选择模式
+            else {
+              this.isSelectingAnGang = true;
+              this.uiManager.showToast('请点击4张相同的牌进行暗杠，再次点击杠按钮确认');
+              this.render();
+            }
+            break;
+          }
+
+          case ACTION_TYPE.HU: {
+            if (!state.availableActions?.hu) {
+              this.uiManager.showToast('当前无法自摸');
+              break;
+            }
+            this.gameEngine.handlePlayerSelfHu();
+            break;
+          }
+          }
         }
 
         this.render();
@@ -489,16 +591,13 @@
    */
     render() {
     // 获取当前游戏状态
-      const currentState = this.gameEngine.gameStateManager.getState();
+      const state = this.gameEngine.getGameState();
 
-      // 如果不是响应阶段，强制清除所有选择状态
-      if (currentState.gameState !== GAME_STATE.PLAYER_RESPONSE) {
+      // 如果不是响应阶段且不是在选择暗杠，强制清除所有选择状态
+      if (state.gameState !== GAME_STATE.PLAYER_RESPONSE && !this.isSelectingAnGang) {
         this.gameEngine.playerController.clearSelection();
       }
-      // 注意：在 PLAYER_RESPONSE 状态下，不要调用任何可能清除选择的方法
-
-      // 获取游戏状态
-      const state = this.gameEngine.getGameState();
+      // 注意：在 PLAYER_RESPONSE 状态或选择暗杠时，不要调用任何可能清除选择的方法
 
       const renderData = {
         state: state,
@@ -508,7 +607,8 @@
         systemDiscardedThisRound: state.systemDiscardedThisRound,
         availableActions: state.availableActions || this.availableActions || {},
         canSelect: state.gameState === GAME_STATE.PLAYER_TURN ||
-                 state.gameState === GAME_STATE.PLAYER_RESPONSE
+                 state.gameState === GAME_STATE.PLAYER_RESPONSE,
+        isSelectingAnGang: this.isSelectingAnGang
       };
 
       this.uiManager.render(renderData);
